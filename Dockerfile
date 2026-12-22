@@ -20,6 +20,29 @@ RUN apt-get update && apt-get -y install wget gdebi-core && \
     gdebi -n quarto-1.4.549-linux-amd64.deb && \
     rm quarto-1.4.549-linux-amd64.deb
 
+# TinyTeX for rendering .qmd files to PDF.
+# Installed under /opt because DSMLP mounts each student's home directory over
+# /home, which would hide the default ~/.TinyTeX location. Students can't write
+# to /opt, so Quarto can't add missing LaTeX packages at render time: list any
+# extra packages an assignment needs here. The repository is pinned because the
+# installer otherwise picks a random CTAN mirror, and some of them hang.
+RUN mkdir -p /opt/tinytex && \
+    HOME=/opt/tinytex quarto install tinytex --no-prompt && \
+    TLMGR="$(echo /opt/tinytex/.TinyTeX/bin/*/tlmgr)" && \
+    "$TLMGR" option repository https://tlnet.yihui.org && \
+    "$TLMGR" update --self && \
+    "$TLMGR" option sys_bin /usr/local/bin && \
+    "$TLMGR" install \
+        lm lm-math koma-script caption float tcolorbox pgf environ trimspaces \
+        tikzfill pdfcol fontawesome5 bookmark xcolor booktabs multirow wrapfig \
+        colortbl pdflscape tabu threeparttable threeparttablex ulem makecell \
+        fvextra framed upquote microtype parskip xurl footnotehyper setspace \
+        enumitem fancyhdr titlesec footmisc selnolig csquotes biblatex biber natbib && \
+    "$TLMGR" path add && \
+    chmod -R a+rX /opt/tinytex && \
+    test "$(command -v xelatex)" = /usr/local/bin/xelatex && \
+    kpsewhich lmodern.sty scrartcl.cls tcolorbox.sty fontawesome5.sty
+
 # 3) install packages using notebook user
 USER jovyan
 
